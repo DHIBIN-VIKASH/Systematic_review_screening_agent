@@ -82,7 +82,8 @@ Return ONLY the JSON object, no other text."""
     return prompt
 
 
-def screen_single_article(model, article: dict, criteria: dict, max_retries=3) -> dict:
+def screen_single_article(model, article: dict, criteria: dict,
+                          temperature: float = 0.1, max_retries=3) -> dict:
     """Screen a single article using the Gemini API. Returns decision dict."""
     prompt = create_screening_prompt(criteria, article)
 
@@ -92,7 +93,7 @@ def screen_single_article(model, article: dict, criteria: dict, max_retries=3) -
                 prompt,
                 generation_config=genai.GenerationConfig(
                     response_mime_type="application/json",
-                    temperature=0.1  # Low temperature for consistency
+                    temperature=temperature
                 )
             )
 
@@ -123,10 +124,11 @@ def screen_single_article(model, article: dict, criteria: dict, max_retries=3) -
     return {"decision": "Exclude", "reason": "API_ERROR: Failed after retries"}
 
 
-def run_screening_pass(model, articles: list, criteria: dict, pass_label: str) -> list:
+def run_screening_pass(model, articles: list, criteria: dict, pass_label: str,
+                       temperature: float = 0.1) -> list:
     """Run a single screening pass over all articles."""
     print(f"\n{'='*60}")
-    print(f"  SCREENING {pass_label}")
+    print(f"  SCREENING {pass_label} (temperature={temperature})")
     print(f"{'='*60}")
 
     results = []
@@ -135,7 +137,7 @@ def run_screening_pass(model, articles: list, criteria: dict, pass_label: str) -
         title_short = article.get('title', 'N/A')[:60]
         print(f"  [{i+1}/{len(articles)}] {title_short}...")
 
-        result = screen_single_article(model, article, criteria)
+        result = screen_single_article(model, article, criteria, temperature=temperature)
         result['key'] = key
         result['title'] = article.get('title', '')
         results.append(result)
@@ -248,8 +250,8 @@ def main(api_key: str, articles_path: str, criteria_file: str,
     if output_file is None:
         output_file = DEFAULT_OUTPUT
 
-    # PASS 1
-    pass1_results = run_screening_pass(model, articles, criteria, "PASS 1")
+    # PASS 1 (deterministic-leaning)
+    pass1_results = run_screening_pass(model, articles, criteria, "PASS 1", temperature=0.1)
 
     if single_pass:
         # Single pass mode — just save directly
@@ -263,7 +265,9 @@ def main(api_key: str, articles_path: str, criteria_file: str,
         # PASS 2 (independent, no context from Pass 1)
         print("\n⏳ Waiting 10 seconds before Pass 2 to ensure independence...")
         time.sleep(10)
-        pass2_results = run_screening_pass(model, articles, criteria, "PASS 2")
+        # Pass 2 uses a higher temperature so it is a genuinely independent
+        # re-evaluation rather than a near-deterministic copy of Pass 1.
+        pass2_results = run_screening_pass(model, articles, criteria, "PASS 2", temperature=0.5)
 
         # Compare
         print(f"\n{'='*60}")
@@ -345,10 +349,17 @@ Examples:
     )
     parser.add_argument("criteria_file", help="Path to criteria file (.txt, .docx, .json)")
     parser.add_argument("articles_file", help="Path to parsed articles JSON file")
-    parser.add_argument("--key", help="Gemini API Key", required=True)
+    parser.add_argument("--key", help="Gemini API Key (or set GEMINI_API_KEY env var)",
+                        default=None)
     parser.add_argument("--output", help=f"Output file (default: {DEFAULT_OUTPUT})", default=None)
     parser.add_argument("--single-pass", action="store_true",
                         help="Run only one pass (skip dual-pass comparison)")
 
     args = parser.parse_args()
-    main(args.key, args.articles_file, args.criteria_file, args.output, args.single_pass)
+
+    # Prefer the env var so the key never has to appear in shell history / process list.
+    api_key = args.key or os.environ.get("GEMINI_API_KEY")
+    if not api_key:
+        parser.error("No API key provided. Pass --key or set the GEMINI_API_KEY environment variable.")
+
+    main(api_key, args.articles_file, args.criteria_file, args.output, args.single_pass)

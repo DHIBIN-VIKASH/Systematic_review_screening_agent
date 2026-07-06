@@ -58,8 +58,8 @@ def screen_articles(json_path):
             reason = "Original article on Cervical Bone GCT/Osteoclastoma"
 
         results.append({
-            "Key": art['key'],
-            "Title": art['title'],
+            "Key": art.get('key', ''),
+            "Title": art.get('title', ''),
             "Decision": decision,
             "Reason": reason
         })

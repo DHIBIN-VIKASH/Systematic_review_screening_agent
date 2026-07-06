@@ -196,6 +196,12 @@ Criteria Description:
 {criteria.get('description', 'No description provided')}
 
 Generated using Gemini AI via browser automation.
+
+!!! SECURITY WARNING !!!
+This code was produced by a language model from your (untrusted) criteria file
+and has NOT been reviewed. Read every line before running it. Do not execute it
+on sensitive machines or with elevated privileges. Malicious or malformed
+criteria could cause the model to emit harmful code.
 """
 
 import json
@@ -299,10 +305,15 @@ def main(criteria_file: str, output_file: str = None, browser_channel: str = "ch
                 # Create complete module
                 print("\n📝 Creating complete module...")
                 complete_module = create_complete_module(generated_code, criteria, criteria_file)
-                
+
                 # Save to file
                 with open(output_path, 'w', encoding='utf-8') as f:
                     f.write(complete_module)
+
+                print("\n" + "!"*70)
+                print("SECURITY WARNING: The saved module contains AI-generated code that")
+                print("has NOT been reviewed. Read it fully before running it.")
+                print("!"*70)
                 
                 print(f"\n{'='*70}")
                 print("✅ SUCCESS!")

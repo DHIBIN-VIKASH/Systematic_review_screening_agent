@@ -35,8 +35,8 @@ VERBOSE = True
 # =============================================================================
 # ADVANCED SETTINGS
 # =============================================================================
-# Gemini model to use for code generation
-GEMINI_MODEL = "gemini-2.0-flash-exp"
+# Gemini model to use (matches models/gemini-2.0-flash used by screen_articles_api.py)
+GEMINI_MODEL = "models/gemini-2.0-flash"
 
 # Temperature for code generation (0.0 = deterministic, 1.0 = creative)
 GENERATION_TEMPERATURE = 0.3
